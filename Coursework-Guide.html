@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Профориентационные мероприятия — путеводитель по проекту</title>
+<style>
+:root{color-scheme:light;--text:#202939;--muted:#4b586c;--accent:#164f42;--border:#c9d6d3;--paper:#fff;--wash:#eef5f2}
+*{box-sizing:border-box}body{margin:0;background:#f2f6f5;color:var(--text);font:17px/1.58 system-ui,sans-serif}
+main{max-width:980px;margin:auto;background:var(--paper);padding:clamp(20px,5vw,64px)}
+header{border-top:6px solid var(--accent);padding-top:18px;margin-bottom:32px}
+h1,h2,h3{line-height:1.2;color:#132e27}h1{font-size:clamp(32px,5vw,52px);margin:.3em 0}h2{font-size:clamp(25px,4vw,36px);margin:1.6em 0 .55em}h3{font-size:21px;margin:1.3em 0 .45em}
+section{scroll-margin:20px}p,ul,ol{margin:.5em 0 .8em}li{margin:.28em 0}
+a{color:#145344;text-underline-offset:3px}
+code{font:0.91em ui-monospace,monospace;overflow-wrap:anywhere;background:#eef3f6;padding:.08em .25em;border-radius:4px}
+pre{background:#172633;color:#f6fafb;border-radius:8px;padding:14px 17px;overflow:auto;line-height:1.5}
+pre code{background:none;color:inherit;padding:0;overflow-wrap:normal}
+nav,aside{border:1px solid var(--border);background:var(--wash);padding:14px 18px;border-radius:8px}
+nav ol{padding-left:24px}nav li{padding:.1em 0}small,.muted{color:var(--muted)}
+table{border-collapse:collapse;width:100%;margin:1em 0}td,th{text-align:left;vertical-align:top;border-bottom:1px solid var(--border);padding:.5em .65em}th{background:var(--wash)}
+details{border:1px solid var(--border);padding:.55em .9em;border-radius:6px;margin:.65em 0 1.1em}
+summary{cursor:pointer;color:var(--accent);font-weight:650}summary:focus-visible,a:focus-visible{outline:2px solid #166c91;outline-offset:3px}
+.diagram{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:1em 0}.diagram b{border:1px solid var(--border);background:var(--wash);padding:8px 11px;border-radius:6px;font-size:.95em}
+@media print{body{background:#fff;font-size:11pt}main{max-width:none;padding:0}nav,aside,pre,details{break-inside:avoid}h2,h3{break-after:avoid}pre{background:#eef3f6;color:#111;white-space:pre-wrap}a{color:inherit}}
+</style>
+</head>
+<body><main>
+<header>
+<p class="muted">Самостоятельное изучение · вариант 31 · 2 ч 45 мин</p>
+<h1>Профориентационные мероприятия</h1>
+<p>Как устроен проект, где менять код и как проверить себя перед защитой.</p>
+<p><small>Проверено по ветке <code>main</code>, коммит <code>be61872</code>. Примеры рассчитаны на запуск из корня репозитория в Bash на Arch. Для Windows приведён отдельный маршрут запуска. <a href="https://github.com/SergeyKrivoshchapov/courseworkBD/tree/be61872">Эта версия исходников на GitHub</a></small></p>
+</header>
+<nav aria-label="Маршрут изучения"><strong>Маршрут</strong>
+<ol>
+<li><a href="#start">0:00–0:15 · Запуск и карта слоёв</a></li>
+<li><a href="#table">0:15–0:40 · Проследи путь от кнопки до таблицы</a></li>
+<li><a href="#data">0:40–1:05 · Разберись в модели данных и правах</a></li>
+<li><a href="#reports">1:05–1:30 · Документы, аналитика и распределение</a></li>
+<li><a href="#practice">1:30–2:15 · Сделай три правки сам</a></li>
+<li><a href="#verify">2:15–2:45 · Проверка, диагностика и устный разбор</a></li>
+</ol>
+</nav>
+<aside style="margin-top:16px"><strong>Как проходить.</strong> Держи рядом проект в редакторе и запущенное приложение. В каждом блоке найди названные функции через поиск по проекту. Подсказки открывай после своей попытки. Если среду на этом компьютере ещё нужно устанавливать, отведи на установку отдельное время.</aside>
+
+<section id="start">
+<h2>1. Запуск и карта слоёв</h2>
+<p>Приложение хранит регистрации школьников, карточки мастер-классов, предпочтения, преподавателей и волонтёров. Оно ведёт справочники, строит отчёты и графики, рассчитывает назначения. PostgreSQL хранит данные и права, Go исполняет команды, TypeScript рисует интерфейс, а Wails соединяет интерфейс с Go внутри настольного окна.</p>
+<div class="diagram" aria-label="Маршрут запроса к базе"><b>Экран<br>app.ts</b><span>→</span><b>Мост Wails<br>bridge.ts</b><span>→</span><b>Метод окна<br>desktop/main.go</b><span>→</span><b>Правила операции<br>internal/service</b><span>→</span><b>Драйвер pgx<br>internal/db</b><span>→</span><b>PostgreSQL</b></div>
+<p>Из сервиса идут дополнительные вызовы к модулям <code>plugins/</code>. Это библиотеки <code>.so</code> под Linux и <code>.dll</code> под Windows. Загрузчик из <code>internal/plugin/</code> открывает библиотеку, передаёт JSON через <code>ModuleInvoke</code> и освобождает память ответа через <code>ModuleFree</code>. <code>desktop/main.go</code> встраивает собранный интерфейс как <code>frontend/dist</code>. Все правки интерфейса делай в <code>src</code> и пересобирай приложение.</p>
+<table>
+<thead><tr><th>Хочу изменить</th><th>С чего начать</th></tr></thead>
+<tbody>
+<tr><td>Текст кнопки, окно или форму</td><td><code>desktop/frontend/src/app.ts</code>. Стили в соседнем <code>style.css</code>.</td></tr>
+<tr><td>Сохранение, доступ, обработку ошибки</td><td><code>internal/service/service.go</code>. Профильные файлы рядом.</td></tr>
+<tr><td>Запрос готового документа или графика</td><td><code>plugins/documents/main.go</code> или <code>plugins/analytics/main.go</code>.</td></tr>
+<tr><td>Столбцы, связи, тестовые записи</td><td><code>sql/schema.sql</code>, <code>sql/types.sql</code>, <code>sql/data.sql</code>, <code>sql/demo_extension.sql</code>.</td></tr>
+<tr><td>Права или пункт меню</td><td><code>sql/roles.sql</code>, <code>sql/bootstrap_app.sql</code>, <code>sql/authentication.sql</code>.</td></tr>
+<tr><td>Сборку и подключение</td><td><code>Makefile</code>, <code>Start-CareerEvent.cmd</code>, <code>docker-compose.yml</code>, <code>desktop/config.go</code>.</td></tr>
+</tbody>
+</table>
+<h3>На Arch</h3>
+<p>Нужны Go, Node.js/npm, Docker с Compose, компилятор C, GTK 3 и WebKitGTK 4.1 с <code>pkg-config</code>. Проверить доступность части инструментов помогает <code>make check</code>. Если проект уже запускается, начни с <code>make run</code> при работающей базе.</p>
+<pre><code>git status --short
+git switch -c study/coursework
+make check
+cp -n .env.example .env
+# В .env задай POSTGRES_PASSWORD для контейнера, если поле пустое.
+make start</code></pre>
+<p>Для первого входа <code>make start</code> предложит задать пароль <code>manager_user</code>, если у него ещё нет пароля. Если он уже установлен, используй свой. На личной учебной базе его можно сменить через <code>make password ACCOUNT=manager_user</code>. Точка подключения по умолчанию – <code>127.0.0.1:5433</code>, база – <code>career_event_db</code>. Имя пользователя и пароль для формы входа относятся к учётной записи PostgreSQL. <code>POSTGRES_PASSWORD</code> в <code>.env</code> используется контейнером для исходного суперпользователя. <code>make stop</code> останавливает контейнер и сохраняет том базы.</p>
+<h3>На Windows x64</h3>
+<p>В распакованном проекте из <code>main</code> запусти <code>Start-CareerEvent.cmd</code>. Для первого запуска нужен интернет. Скрипт подготовит инструменты и зависимости, соберёт <code>CareerEvent.exe</code> и DLL, запустит PostgreSQL, подготовит базу и откроет окно. Если запускаешь отдельный <code>.cmd</code> без исходников, он скачает архив <code>main</code>. Чтобы проверить свою правку, запусти скрипт из папки с изменёнными исходниками и <code>go.work</code>. Для показа удобно иметь рабочий запуск заранее. Под Linux есть <code>make windows</code>, который требует MinGW и создаёт файлы в <code>build/windows-x64</code>.</p>
+<p><strong>Контроль.</strong> Открой «Справочники → Города», «Документы» и «Аналитика». Покажи в редакторе файл, в котором начинается каждый экран.</p>
+</section>
+
+<section id="table">
+<h2>2. От кнопки до строки в базе</h2>
+<p>Возьми «Справочники → Города». Найди в <code>sql/bootstrap_app.sql</code> пункт <code>10</code> с кодом <code>city</code>. В записи пункта есть идентификатор родителя, подпись, код модуля, код обработчика, объект и порядок. У групп в БД родитель <code>NULL</code>, в интерфейс сервис отдаёт <code>0</code> для верхнего уровня.</p>
+<ol>
+<li><code>layout()</code> и <code>navigate()</code> в <code>app.ts</code> строят меню и переключают экран. <code>tableScreen()</code> запрашивает <code>Meta</code>. Метаописание содержит столбцы, допустимые значения, списки связанных записей и доступные операции.</li>
+<li><code>refreshTable()</code> вызывает <code>ReadTable</code>. <code>bridge.ts</code> передаёт аргументы методу <code>DesktopApp.ReadTable</code> в Go. <code>internal/service/table_query.go</code> собирает поиск по столбцам, фильтры, сортировку и порцию строк для прокрутки.</li>
+<li>В базе внешний ключ остаётся числом. В интерфейсе <code>lookup()</code> показывает подпись из метаданных. Для поиска по названию связанной записи запрос использует JOIN, если есть право читать справочник. Поэтому «Новосибирск» можно найти по подписи города.</li>
+<li>Кнопку «Добавить» ищи в <code>renderDataTable()</code>. <code>editDialog()</code> строит поля по метаданным и отправляет <code>Write</code>. Для новой записи он использует <code>recordDefaults()</code> и доступные варианты из списков. При изменении форма берёт текущие значения строки.</li>
+<li>В <code>Service.Write()</code> сначала проверяется право операции. Затем идут проверка столбцов, <code>checkValue()</code> и проверка модуля <code>tables</code> или <code>references</code>. В PostgreSQL действуют типы, <code>NOT NULL</code>, <code>CHECK</code>, внешние ключи и уникальные ограничения. <code>recordWriteError()</code> превращает код PostgreSQL в сообщение для пользователя.</li>
+</ol>
+<table>
+<thead><tr><th>Что увидеть</th><th>Где поставить точку останова или временный вывод</th></tr></thead>
+<tbody>
+<tr><td>Что отправила форма</td><td><code>editDialog()</code> перед вызовом <code>api("Write", …)</code>.</td></tr>
+<tr><td>Какую операцию получило приложение</td><td><code>DesktopApp.Write()</code>, затем <code>Service.Write()</code>. Смотри <code>table</code>, <code>action</code>, ключ записи.</td></tr>
+<tr><td>Почему строку не сохранили</td><td><code>checkValue()</code>, модуль валидации, <code>recordWriteError()</code>. Не выводи пароли или содержимое сканов.</td></tr>
+<tr><td>Почему CSV длиннее видимой таблицы</td><td><code>ExportTable()</code> заново выгружает текущую выборку с фильтрами и сортировкой. Экран подгружает её порциями.</td></tr>
+</tbody>
+</table>
+<p><strong>Мини-проверка.</strong> Под руководителем создай город «Учебный город 01», найди его по части названия, измени и удали. Открой запись в форме и покажи разницу между идентификатором строки и её видимым названием.</p>
+</section>
+
+<section id="data">
+<h2>3. База и права</h2>
+<h3>Модель в четырёх группах</h3>
+<ul>
+<li><strong>Основные карточки.</strong> <code>participant</code>, <code>master_class</code>, <code>teacher</code>, <code>volunteer</code>. В <code>schema.sql</code> у каждой карточки свой первичный ключ <code>id</code>.</li>
+<li><strong>Справочники.</strong> Город, учебное заведение, аудитория, должность, подразделение, место работы, степень, группа, специальность, факультет. Они позволяют хранить значение один раз и ссылаться на него из нескольких строк.</li>
+<li><strong>Связующие записи.</strong> <code>participant_preference</code> связывает участника и мастер-класс и хранит приоритет. <code>master_class_classroom</code>, <code>master_class_teacher</code>, <code>master_class_volunteer</code>, <code>teacher_academic_degree</code> связывают соответствующие карточки. Уникальность пары запрещает дубли. После удаления строки связи обе карточки сохраняются.</li>
+<li><strong>Результаты и файлы.</strong> <code>participant_assignment</code> хранит рассчитанные назначения, <code>participant_consent</code> – прикреплённые сканы. Эти таблицы и функции подсчёта находятся в <code>sql/functions.sql</code>. Представления для чтения – в <code>sql/read_models.sql</code>.</li>
+</ul>
+<p><strong>Пример с кафедрой.</strong> В учебной логической модели у преподавателя отдельные ссылки на <code>structural_unit</code> и <code>workplace</code>. У подразделения есть только идентификатор и название. Поэтому база проверяет, что обе выбранные записи существуют, но у неё нет данных о принадлежности подразделения организации. Если на защите попросят реализовать совместимость, объясни план: привязать подразделение к организации, обновить справочник, добавить составное ограничение в базе и фильтровать список в форме. Это изменение модели и данных, тогда как правка подписи поля меняет только интерфейс.</p>
+<h3>Вход и доступ – разные операции</h3>
+<ul>
+<li><strong>Аутентификация.</strong> <code>DesktopApp.Login()</code> читает параметры подключения, <code>Service.Login()</code> подключается к PostgreSQL с введёнными данными. PostgreSQL проверяет пароль. Прикладная таблица <code>app_meta.app_user</code> хранит логин, код роли и активность. Проверочное значение SCRAM-SHA-256 хранится в закрытом каталоге PostgreSQL. Для различения неизвестного логина и неверного пароля есть ограниченная функция <code>app_auth.login_exists()</code>.</li>
+<li><strong>Авторизация.</strong> <code>app_meta.menu</code> определяет пункты. <code>role_permission</code> хранит права по паре «роль, пункт», а <code>user_permission</code> выдаёт их для активного пользователя текущего сеанса. <strong>R</strong> – чтение, <strong>W</strong> – добавление, <strong>E</strong> – изменение, <strong>D</strong> – удаление. Сервис сверяет права через <code>permitted()</code> и <code>checkTable()</code>. Ограничения <code>GRANT</code> PostgreSQL действуют и при обходе интерфейса.</li>
+<li><strong>Регистрация.</strong> Пользователь вводит свой пароль и выбирает роль. Требуется подтверждение сотрудника. <code>internal/service/registration.go</code> проверяет ввод и открывает соединение от имени подтверждающего. <code>app_auth.register_account()</code> определяет разрешённость выдачи роли, создаёт логин БД и прикладную запись. Руководитель может назначать рабочие роли ниже своего уровня, администратор может назначать и привилегированные.</li>
+<li><strong>Смена пароля и восстановление связи.</strong> <code>ChangePassword()</code> проверяет старый пароль. <code>ensure()</code> следит за соединением и может переподключиться при следующей операции. Выход закрывает сеанс и очищает состояние входа.</li>
+</ul>
+<table>
+<thead><tr><th>Профиль</th><th>Что показать на защите</th></tr></thead>
+<tbody>
+<tr><td><code>manager_user</code> · руководитель</td><td>Данные, документы, аналитика, расчёт назначений, подтверждение обычных ролей.</td></tr>
+<tr><td><code>coordinator_user</code> · координатор</td><td>Работа с мастер-классами. Карточку преподавателя можно изменить, удаление закрыто.</td></tr>
+<tr><td><code>registrar_user</code> · регистратор</td><td>Участники, учебные заведения, согласия и отчёты по участникам.</td></tr>
+<tr><td><code>volunteer_user</code> и <code>teacher_user</code></td><td>Ограниченный просмотр и доступные готовые отчёты. Точный набор таблиц смотри в <code>roles.sql</code>.</td></tr>
+<tr><td><code>reader_user</code> · наблюдатель</td><td>Чтение, документы и аналитика. Пересчёт назначений закрыт.</td></tr>
+<tr><td><code>admin_user</code> · администратор</td><td>Права руководителя и подтверждение привилегированных ролей.</td></tr>
+</tbody>
+</table>
+<p><strong>Мини-проверка.</strong> Найди в <code>bootstrap_app.sql</code> пункты <code>86</code> и <code>87</code>. Ответь, почему наблюдатель видит графики, но не запускает распределение. Назови все уровни, на которых должно проверяться право на изменение записи.</p>
+<details><summary>Сверить ответ</summary><p>Для аналитики (<code>86</code>) разрешены руководитель, наблюдатель и администратор. Для распределения (<code>87</code>) – руководитель и администратор. Интерфейс показывает доступные пункты. Go проверяет нужный флаг перед операцией, а PostgreSQL применяет права текущей учётной записи на данные.</p></details>
+</section>
+
+<section id="reports">
+<h2>4. Документы, аналитика и распределение</h2>
+<h3>Документы</h3>
+<p><code>docScreen()</code> строит список из пунктов с обработчиком <code>report</code>. У каждого шаблона есть короткий ключ вроде <code>workshops</code>. В <code>plugins/documents/main.go</code> ключу соответствуют заголовок и SQL. Выбранный шаблон запрашивается через <code>ReportSQL</code>, выводится целиком в неизменяемом поле и запускается через <code>RunReport</code>. Ручной режим начинается с пустого поля и вызывает <code>RunSQL</code>. Результат с заголовками и строками можно сохранить в CSV.</p>
+<p>У структурированных операций значения идут параметрами <code>$1</code>, <code>$2</code>, а имена столбцов выбираются из известных метаданных. Ручной SQL по определению вводится текстом. Для него Go проверяет доступ к редактору, тип и размер запроса, открывает отдельное соединение с правами текущего пользователя и выполняет чтение в транзакции только для чтения. Для проверки редактора вручную хватит корректного <code>SELECT 1 AS проверка</code> и опечатки в простом запросе. Проверки запрещённых операций уже есть в интеграционных тестах.</p>
+<h3>Аналитика</h3>
+<p><code>analyticsScreen()</code> собирает две даты и вызывает <code>Analytics</code> при открытии, по кнопке, после применения фильтра и каждые 15 секунд. <code>internal/service/service.go</code> проверяет дату и право и получает спецификации шести метрик из <code>plugins/analytics/main.go</code>. SQL возвращает <code>label</code> и <code>value</code>, а <code>charts.ts</code> рисует диаграммы на HTML Canvas.</p>
+<table>
+<thead><tr><th>Зависит от периода</th><th>Показывает данные за всё время</th></tr></thead>
+<tbody><tr><td>Мастер-классы по датам, популярность мастер-классов, приоритеты мастер-классов.</td><td>Форматы участия, участники по городам, баллы диктанта.</td></tr></tbody>
+</table>
+<p>Границы в трёх датированных запросах включаются, пустая граница работает как отсутствие ограничения. Кнопки PNG и PDF сохраняют изображение графика через <code>DesktopApp.ExportChart()</code> и <code>internal/service/pdf.go</code>. При ошибке обновления панель показывает сообщение и сохраняет последние успешно загруженные графики.</p>
+<p><strong>Как найти место правки.</strong> Заголовок и состав данных – <code>plugins/analytics/main.go</code>. Цвета и отрисовка – <code>charts.ts</code>. Частота обновления – <code>analyticsScreen()</code>. При добавлении новой метрики проверь ещё список <code>names</code> в Go и отрисовку сводки в <code>renderDashboard()</code>.</p>
+<h3>Распределение</h3>
+<p><code>internal/service/assignment.go</code> строит сеть «источник → участники → выбранные мастер-классы → сток». Каждому участнику можно дать одно место. Очное занятие ограничено вместимостью, а рёбра допускают сочетания по формату участия. Стоимость ребра равна числу приоритета, где <code>1</code> – лучший выбор. Алгоритм максимизирует число назначенных и среди таких вариантов минимизирует сумму приоритетов. Он может переставить уже распределённого участника, чтобы найти место другому. Итог пересчитывается в транзакции. При сбое прежние назначения сохраняются за счёт отката.</p>
+<details><summary>Почему простого жадного выбора недостаточно?</summary><p>В A и B по одному месту. Первый участник согласен на A или B, второй – только на A. Если сразу дать первому A, второй останется без места. Нужен вариант «первый → B, второй → A». В <code>assignment_test.go</code> найди тест <code>TestMatchingReassignsForMaximumAttendance</code> на похожую ситуацию.</p></details>
+</section>
+<section id="practice">
+<h2>5. Три правки своими руками</h2>
+<p>На каждую правку отведи 15 минут. Сначала найди нужное место по видимому тексту или имени поля. После изменения посмотри <code>git diff</code>, пересобери, проверь результат на экране. Подсказку снизу открывай, если застрял.</p>
+
+<h3>А. Переименовать кнопку поиска</h3>
+<p><strong>Задание.</strong> Во вкладках таблиц и справочников поменяй подпись «Найти» на «Искать». Поиск по кнопке должен работать как раньше.</p>
+<pre><code>git grep -n -F 'Найти' -- desktop/frontend/src
+git diff -- desktop/frontend/src/app.ts
+make run</code></pre>
+<p><strong>Проверка.</strong> Открой «Города», введи «Новосиб», нажми «Искать». После очистки поиска должны вернуться все строки. Затем проверь ту же кнопку в «Участниках».</p>
+<details><summary>Подсказка и разбор</summary><p>Разметка поиска находится в <code>mountTable()</code> файла <code>app.ts</code>. Меняй текст кнопки, сохрани её <code>id</code> или атрибут, который связывает разметку с обработчиком. Экран таблиц и справочников использует общий код, поэтому одна правка действует в обоих разделах. Если видишь старый текст после <code>make run</code>, проверь, какую копию программы запускаешь.</p></details>
+
+<h3>Б. Поменять значение по умолчанию</h3>
+<p><strong>Задание.</strong> У нового мастер-класса вместимость должна предлагаться равной 30 вместо 25. Сохранённые карточки при открытии на редактирование сохраняют свои значения.</p>
+<pre><code>git grep -n -F 'max_participants' -- desktop/frontend/src plugins/tables sql/schema.sql
+git diff -- desktop/frontend/src/app.ts
+make run</code></pre>
+<p><strong>Проверка.</strong> Открой форму добавления, убедись, что в поле стоит 30, нажми «Отмена». Открой старую карточку с другим числом и убедись, что форма показывает её собственное значение.</p>
+<details><summary>Подсказка и разбор</summary><p>В <code>recordDefaults()</code> измени <code>max_participants: 25</code> на <code>max_participants: 30</code>. Дефолт формы подставляет значение до сохранения. SQL <code>DEFAULT</code> подставляет значение при записи в БД, если поле не передано. В задании нужна правка только формы.</p></details>
+
+<h3>В. Изменить сортировку готового документа</h3>
+<p><strong>Задание.</strong> В «Расписании мастер-классов» сначала должны идти последние даты, а внутри одной даты – названия по алфавиту. Порядок обычной таблицы «Мастер-классы» должен остаться прежним.</p>
+<pre><code>git grep -n -F '"workshops"' -- plugins/documents sql/bootstrap_app.sql
+git diff -- plugins/documents/main.go
+make test
+make run</code></pre>
+<p><strong>Проверка.</strong> Выбери готовый запрос, увидь новую строку сортировки в редакторе и выполни документ. Проверь первую и последнюю даты. Выгрузи CSV и сравни порядок. Для сравнения открой обычную таблицу мастер-классов.</p>
+<details><summary>Подсказка и разбор</summary><p>В <code>plugins/documents/main.go</code> у записи <code>workshops</code> поставь <code>ORDER BY m.event_date DESC, m.name</code>. Нужна пересборка плагина с закрытым старым окном. <code>make run</code> пересобирает изменившуюся библиотеку и запускает приложение.</p></details>
+
+<aside><strong>Если на защите дадут другое задание.</strong> Сначала классифицируй правку – оформление, запрос, ограничение данных, права или запуск. Назови один ожидаемый результат и контрольный случай, который должен остаться прежним. Измени минимальное место и покажи разницу через <code>git diff</code>.</aside>
+<h3>Куда идти с более крупной правкой</h3>
+<table>
+<thead><tr><th>Задача</th><th>Маршрут</th></tr></thead>
+<tbody>
+<tr><td>Исправить подпись столбца</td><td>Измени <code>fieldNames</code> в <code>app.ts</code>. Если видимая подпись приходит из меню, смотри <code>caption</code> в <code>app_meta.menu</code>.</td></tr>
+<tr><td>Изменить допустимый диапазон числа</td><td>Согласуй поля формы в <code>editDialog()</code>, проверку Go или плагина и ограничение SQL. Проверь минимум, максимум и по одному значению за обеими границами.</td></tr>
+<tr><td>Добавить готовый документ</td><td>Добавь шаблон и его ключ в <code>plugins/documents/main.go</code>, пункт с <code>handler='report'</code> в <code>sql/bootstrap_app.sql</code> и доступ нужных ролей. Зарегистрируй соответствие ключа и идентификатора пункта в карте <code>reportMenu</code> в <code>internal/service/service.go</code>. Проверь, что у роли есть право на все таблицы запроса. Для уже созданной базы примени обновление метаданных.</td></tr>
+<tr><td>Изменить права роли</td><td>Правь <code>sql/roles.sql</code> и соответствующие правила <code>role_permission</code>. Для операций с таблицами права меню вычисляются из <code>GRANT</code> при выполнении <code>bootstrap_app.sql</code>. В учебной копии примени оба SQL-файла в этом порядке и войди заново. Проверь и разрешённую, и запрещённую операцию.</td></tr>
+<tr><td>Поменять структуру таблицы</td><td>Стартовая схема нужна новой базе. Для уже созданной базы подготовь отдельное <code>ALTER TABLE</code> с планом обработки старых данных. Пробуй на учебной базе и сверяй ограничения, форму и отчёт.</td></tr>
+</tbody>
+</table>
+</section>
+
+<section id="verify">
+<h2>6. Проверка и диагностика</h2>
+<h3>Что запускать после правки</h3>
+<table>
+<thead><tr><th>Изменение</th><th>Команда и проверка</th></tr></thead>
+<tbody>
+<tr><td>TypeScript или CSS</td><td><code>make frontend</code> проверит сборку интерфейса. <code>make run</code> пересоберёт настольное окно, в которое он встраивается. Пройди сценарий в окне.</td></tr>
+<tr><td>Go-сервис или плагин</td><td><code>make test</code> собирает Linux-плагины и запускает Go-тесты. Для проверки отдельно взятой логики распределения – <code>go test ./internal/service -run TestMatching -v</code>.</td></tr>
+<tr><td>Данные или ограничения SQL</td><td>Посмотри схему через <code>psql</code> в учебной базе. Проверь успешный ввод и отказ при нарушении. Инициализационные SQL-файлы Docker выполняются при создании пустого тома. <code>make db</code> дополнительно применяет обновление модели и аутентификации. Простое изменение <code>schema.sql</code> не перенесёт произвольную правку в старую базу.</td></tr>
+<tr><td>Готовность к показу</td><td>Войди, открой таблицу, выполни один готовый запрос и открой «Аналитику». На Windows пройди это заранее через <code>Start-CareerEvent.cmd</code>.</td></tr>
+</tbody>
+</table>
+<p>Интеграционный тест <code>TestPostgreSQLScenarios</code> работает с реальным PostgreSQL. Если переменная <code>CAREER_TEST_PORT</code> не задана, он пропускается. Для запуска нужна отдельная инициализированная база с демонстрационными данными и одинаковым тестовым паролем у учётных записей, которые использует тест. Он меняет данные, пересчитывает назначения и проверяет смену пароля. Запускай его только на копии, которую специально создал для этой проверки.</p>
+<details><summary>Команды для отдельной базы на Arch</summary>
+<p>Укажи свободный порт, например 55433. У нового Compose-проекта свой том. <code>make password</code> попросит ввод пароля для каждого пользователя – введи один и тот же учебный пароль в этой копии.</p>
+<pre><code>export CAREER_DB_PORT=55433
+make COMPOSE='docker compose -p career-study' db
+
+for account in manager_user coordinator_user registrar_user volunteer_user \
+               teacher_user reader_user admin_user; do
+  make COMPOSE='docker compose -p career-study' password ACCOUNT="$account" || break
+done
+
+read -rs -p 'Пароль учётных записей учебной базы: ' CAREER_TEST_PASSWORD
+printf '\n'
+export CAREER_TEST_PASSWORD
+CAREER_TEST_PORT="$CAREER_DB_PORT" make test
+unset CAREER_TEST_PASSWORD
+
+# Остановить учебную базу, сохранив её том.
+make COMPOSE='docker compose -p career-study' stop
+unset CAREER_DB_PORT</code></pre>
+<p>Если хочешь увидеть названия подтестов и причины пропусков, после сборки плагинов запусти <code>go test ./tests -run TestPostgreSQLScenarios -v</code> с теми же переменными окружения. При повторном прохождении тестов учитывай, что в учебной базе могли измениться записи.</p>
+</details>
+<h3>Как быстро локализовать неисправность</h3>
+<table>
+<thead><tr><th>Симптом</th><th>Первые проверки</th></tr></thead>
+<tbody>
+<tr><td>Старый текст или стили</td><td>Правь <code>src</code>. Закрой старое окно, пересобери и проверь путь к запускаемому EXE. На Windows правка должна быть рядом с запускаемым <code>.cmd</code> в полной папке исходников.</td></tr>
+<tr><td>Не загружен плагин</td><td>Проверь расширение и папку. Linux использует <code>build/plugins/*.so</code>, Windows – <code>plugins/*.dll</code> рядом с EXE. Если задана <code>CAREER_PLUGIN_DIR</code>, проверь и её.</td></tr>
+<tr><td>Нет подключения к БД</td><td><code>docker compose ps</code>, <code>docker compose logs --tail=80 postgres</code>. Сверь порт и <code>desktop/config.go</code>. Переменные окружения имеют приоритет над <code>career.conf</code> рядом с исполняемым файлом, затем идут значения по умолчанию.</td></tr>
+<tr><td>Кнопка исчезла у части ролей</td><td>Сравни меню вошедшего пользователя и <code>user_permission</code>. Для кнопок таблицы проверь флаги, которые возвращает <code>Meta</code>. Для ошибки сохранения смотри также права PostgreSQL.</td></tr>
+<tr><td>Дубликат или ошибка при удалении</td><td><code>23505</code> – уникальность. <code>23503</code> – внешний ключ. При удалении проверь, есть ли зависимые строки и какое правило <code>ON DELETE</code> задано для связи.</td></tr>
+<tr><td>Непонятно, на каком слое ошибка</td><td>Найди сообщение через <code>git grep -n -F 'часть сообщения'</code>. Пройди по вызовам вверх до кнопки и вниз до SQL. Для важных действий сервис пишет <code>career-event/audit.log</code> в каталоге пользовательской конфигурации.</td></tr>
+</tbody>
+</table>
+<h3>Объяснение проекта за две минуты</h3>
+<p>Попробуй рассказать без подсказки: какую задачу решает система, зачем справочники и связующие таблицы, как нажатие кнопки доходит до PostgreSQL, где проверяется пароль, как вычисляются права и как программа распределяет участников по предпочтениям. Затем покажи одну правку, которую сделал сам, и объясни, как её проверил.</p>
+<details><summary>Самопроверка перед защитой</summary>
+<ol>
+<li><strong>Почему спрятать кнопку недостаточно?</strong> Операцию всё равно должен проверять сервис, а PostgreSQL применяет права к данным.</li>
+<li><strong>Почему удалить связь безопаснее, чем удалить карточку?</strong> Удаление строки связующей таблицы снимает только назначение. Удаление основной строки регулируют внешние ключи.</li>
+<li><strong>Где хранится пароль?</strong> PostgreSQL хранит проверочное значение SCRAM-SHA-256. В <code>app_meta.app_user</code> хранятся логин, роль и активность, а пароль для контейнерного суперпользователя в <code>.env</code> относится к настройке окружения.</li>
+<li><strong>Почему даты меняют три графика?</strong> Только три метрики привязаны к дате мастер-класса и получают границы периода в SQL.</li>
+<li><strong>Почему правка в SQL-файле не проявилась?</strong> Нужно понять, когда этот файл исполняется и какую базу использует приложение. Для существующей схемы часто нужно явное обновление.</li>
+<li><strong>Умею ли я сам ориентироваться?</strong> За две минуты найди обработчик записи, SQL готового документа и описание прав. Покажи, как пересобрать программу и проверить изменения без подсказок.</li>
+</ol>
+</details>
+<h3>Завершение практики</h3>
+<p>Проверь свои изменения через <code>git status --short</code> и <code>git diff --check</code>. Если хочешь сохранить упражнения, закоммить только нужные файлы в учебной ветке. Если правки нужны лишь для тренировки, оставь их в этой ветке и возвращайся к <code>main</code> после коммита или сохранения в stash. Пароли в Git не добавляй.</p>
+</section>
+</main></body></html>
